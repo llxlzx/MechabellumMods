@@ -1,6 +1,6 @@
 {
   "removedSigned": { "payload": "eyJpc3N1ZWRBdCI6IjIwMjYtMTAtMjNUMDY6MzY6NDVaIiwicmVtb3ZlZCI6Ww0KICB7DQogICAgImlkIjogImRhbWFnZS1yYW5rIiwNCiAgICAibmFtZSI6ICLkvKTlrrPmjpLlkI0gTU9EIiwNCiAgICAic2hhMjU2IjogWw0KICAgICAgIjAxYjUwYWRkYmNhNjBmNWUxYWJhY2FjYmYwZTU5MTYxNjZhMDFmY2ZmZDg0MDM4NTk2NTFjZjNmNjA0MTFhMDciDQogICAgXSwNCiAgICAicmVhc29uIjogIuW9seWTjeWvueWxgOWFrOW5s++8jOW3suS4i+aetuOAgiIsDQogICAgInNpbmNlIjogIjIwMjYtMTAtMTQiLA0KICAgICJsb2NhbGVzIjogew0KICAgICAgImVuIjogew0KICAgICAgICAicmVhc29uIjogIkFmZmVjdHMgbWF0Y2ggZmFpcm5lc3M7IHJlbW92ZWQuIg0KICAgICAgfSwNCiAgICAgICJkZSI6IHsNCiAgICAgICAgInJlYXNvbiI6ICJCZWVpbnRyw6RjaHRpZ3QgZGllIEZhaXJuZXNzIGRlciBQYXJ0aWU7IGVudGZlcm50LiINCiAgICAgIH0sDQogICAgICAiamEiOiB7DQogICAgICAgICJyZWFzb24iOiAi5a++5bGA44Gu5YWs5bmz5oCn44Gr5b2x6Z+/44GZ44KL44Gf44KB44CB5Y+W44KK5LiL44GS44G+44GX44Gf44CCIg0KICAgICAgfSwNCiAgICAgICJydSI6IHsNCiAgICAgICAgInJlYXNvbiI6ICLQktC70LjRj9C10YIg0L3QsCDRh9C10YHRgtC90L7RgdGC0Ywg0LzQsNGC0YfQsDsg0YHQvdGP0YIg0YEg0LrQsNGC0LDQu9C+0LPQsC4iDQogICAgICB9DQogICAgfQ0KICB9LA0KICB7DQogICAgImlkIjogInNhbGVzLWNhbGN1bGF0aW9uIiwNCiAgICAibmFtZSI6ICLlop7mj7TorqHnrpflh4DotZogTU9EIiwNCiAgICAic2hhMjU2IjogWw0KICAgICAgImJjMDc1MjgzYWQyNjc1YjE0ZDNkZGEwZTE4Y2M2MmI2MWI5YjRhMWQ1MGM3YTQ0NWIzZDUyZDAyYjM0ZjI0MDEiDQogICAgXSwNCiAgICAicmVhc29uIjogIuW9seWTjeWvueWxgOWFrOW5s++8jOW3suS4i+aetuOAgiIsDQogICAgInNpbmNlIjogIjIwMjYtMTAtMTQiLA0KICAgICJsb2NhbGVzIjogew0KICAgICAgImVuIjogew0KICAgICAgICAicmVhc29uIjogIkFmZmVjdHMgbWF0Y2ggZmFpcm5lc3M7IHJlbW92ZWQuIg0KICAgICAgfSwNCiAgICAgICJkZSI6IHsNCiAgICAgICAgInJlYXNvbiI6ICJCZWVpbnRyw6RjaHRpZ3QgZGllIEZhaXJuZXNzIGRlciBQYXJ0aWU7IGVudGZlcm50LiINCiAgICAgIH0sDQogICAgICAiamEiOiB7DQogICAgICAgICJyZWFzb24iOiAi5a++5bGA44Gu5YWs5bmz5oCn44Gr5b2x6Z+/44GZ44KL44Gf44KB44CB5Y+W44KK5LiL44GS44G+44GX44Gf44CCIg0KICAgICAgfSwNCiAgICAgICJydSI6IHsNCiAgICAgICAgInJlYXNvbiI6ICLQktC70LjRj9C10YIg0L3QsCDRh9C10YHRgtC90L7RgdGC0Ywg0LzQsNGC0YfQsDsg0YHQvdGP0YIg0YEg0LrQsNGC0LDQu9C+0LPQsC4iDQogICAgICB9DQogICAgfQ0KICB9LA0KICB7DQogICAgImlkIjogIm1pc3NpbGUtZGlyZWN0aW9uIiwNCiAgICAibmFtZSI6ICLpo57lvLnmlrnlkJEgTU9EIiwNCiAgICAic2hhMjU2IjogWw0KICAgICAgImIxZTZhOWU4ZGYxYWI2OTA5NjIzNDY5NjYyNzgwY2ViMjg0MTIzNjk5ODVlM2E2OWRlNmI5Y2U5NzQyNzRhNjQiLA0KICAgICAgIjFlZGIyMTA4ZDMzMjdkMzMwNmJhNWFjZGRmODcyNmU4ZDljODdjNmM1MDBjZThhMjZlZWZlMTFjOGY3ODkyYzgiLA0KICAgICAgIjNlMDJmZTk5ZTg3OTVkODcxZDUyOWViN2QyODUzMTRlZTU2MmEyZjFmY2YyMjEzZTBlYjk2MzgxNDEyZTg0ZWEiLA0KICAgICAgIjZlYTMyNGE1MTkxZWJjMWM2NDhlMmI3ZjU4NDI2MzYwOGQwZThkMTVkYWEyNTFlZmFjZTJiZjEwOTdkNWU3MDEiDQogICAgXSwNCiAgICAicmVhc29uIjogIuW9seWTjeWvueWxgOWFrOW5s++8jOW3suS4i+aetuOAgiIsDQogICAgInNpbmNlIjogIjIwMjYtMTAtMTQiLA0KICAgICJsb2NhbGVzIjogew0KICAgICAgImVuIjogew0KICAgICAgICAicmVhc29uIjogIkFmZmVjdHMgbWF0Y2ggZmFpcm5lc3M7IHJlbW92ZWQuIg0KICAgICAgfSwNCiAgICAgICJkZSI6IHsNCiAgICAgICAgInJlYXNvbiI6ICJCZWVpbnRyw6RjaHRpZ3QgZGllIEZhaXJuZXNzIGRlciBQYXJ0aWU7IGVudGZlcm50LiINCiAgICAgIH0sDQogICAgICAiamEiOiB7DQogICAgICAgICJyZWFzb24iOiAi5a++5bGA44Gu5YWs5bmz5oCn44Gr5b2x6Z+/44GZ44KL44Gf44KB44CB5Y+W44KK5LiL44GS44G+44GX44Gf44CCIg0KICAgICAgfSwNCiAgICAgICJydSI6IHsNCiAgICAgICAgInJlYXNvbiI6ICLQktC70LjRj9C10YIg0L3QsCDRh9C10YHRgtC90L7RgdGC0Ywg0LzQsNGC0YfQsDsg0YHQvdGP0YIg0YEg0LrQsNGC0LDQu9C+0LPQsC4iDQogICAgICB9DQogICAgfQ0KICB9LA0KICB7DQogICAgImlkIjogIm9wcG9uZW50LWVjb25vbXkiLA0KICAgICJuYW1lIjogIuWvueaJi+e7j+a1jiBNT0QiLA0KICAgICJzaGEyNTYiOiBbDQogICAgICAiZDAyZGJmNzAyODFlYzczOTE5N2JmN2FkNzBiN2ZhZGEyMWZhMTMxOTgxNWJjNzA4NjQ5YWFiMWVhMTE5OTdhNyINCiAgICBdLA0KICAgICJyZWFzb24iOiAi5b2x5ZON5a+55bGA5YWs5bmz77yM5bey5LiL5p6244CCIiwNCiAgICAic2luY2UiOiAiMjAyNi0xMC0xNCIsDQogICAgImxvY2FsZXMiOiB7DQogICAgICAiZW4iOiB7DQogICAgICAgICJyZWFzb24iOiAiQWZmZWN0cyBtYXRjaCBmYWlybmVzczsgcmVtb3ZlZC4iDQogICAgICB9LA0KICAgICAgImRlIjogew0KICAgICAgICAicmVhc29uIjogIkJlZWludHLDpGNodGlndCBkaWUgRmFpcm5lc3MgZGVyIFBhcnRpZTsgZW50ZmVybnQuIg0KICAgICAgfSwNCiAgICAgICJqYSI6IHsNCiAgICAgICAgInJlYXNvbiI6ICLlr77lsYDjga7lhazlubPmgKfjgavlvbHpn7/jgZnjgovjgZ/jgoHjgIHlj5bjgorkuIvjgZLjgb7jgZfjgZ/jgIIiDQogICAgICB9LA0KICAgICAgInJ1Ijogew0KICAgICAgICAicmVhc29uIjogItCS0LvQuNGP0LXRgiDQvdCwINGH0LXRgdGC0L3QvtGB0YLRjCDQvNCw0YLRh9CwOyDRgdC90Y/RgiDRgSDQutCw0YLQsNC70L7Qs9CwLiINCiAgICAgIH0NCiAgICB9DQogIH0sDQogIHsNCiAgICAiaWQiOiAidW5pdC1sZWRnZXIiLA0KICAgICJuYW1lIjogIuWNleS9jee7vOWQiOWIhuaekCBNT0QiLA0KICAgICJzaGEyNTYiOiBbDQogICAgICAiNDJjZjNhMWU3YmRiMTAwYmY4NTg4YmZlNGU2MmRkMjZlYmNkM2IyMThlNjA5YmU5ZGRkNjJiMTAzZjFiOTczZSIsDQogICAgICAiODBlNWQ4Njk2N2FhODZlYWVlNWRiZDQ5NzE1ZDEyOTFjYjhhNzYzMTc0NDlkYWRlNmEwNDVjYTZhYWI0ZGU0MCIsDQogICAgICAiYzU2MzlhZTEyZWI5MDk0YmZiNGUzYTk1Zjc4ZDY0YTE2MTZjNmRiNTY0ZTkyMTg0Nzk2MjY2NWNmZmNhNjVmNiINCiAgICBdLA0KICAgICJyZWFzb24iOiAi5b2x5ZON5a+55bGA5YWs5bmz77yM5bey5LiL5p6244CCIiwNCiAgICAic2luY2UiOiAiMjAyNi0xMC0xNCIsDQogICAgImxvY2FsZXMiOiB7DQogICAgICAiZW4iOiB7DQogICAgICAgICJyZWFzb24iOiAiQWZmZWN0cyBtYXRjaCBmYWlybmVzczsgcmVtb3ZlZC4iDQogICAgICB9LA0KICAgICAgImRlIjogew0KICAgICAgICAicmVhc29uIjogIkJlZWludHLDpGNodGlndCBkaWUgRmFpcm5lc3MgZGVyIFBhcnRpZTsgZW50ZmVybnQuIg0KICAgICAgfSwNCiAgICAgICJqYSI6IHsNCiAgICAgICAgInJlYXNvbiI6ICLlr77lsYDjga7lhazlubPmgKfjgavlvbHpn7/jgZnjgovjgZ/jgoHjgIHlj5bjgorkuIvjgZLjgb7jgZfjgZ/jgIIiDQogICAgICB9LA0KICAgICAgInJ1Ijogew0KICAgICAgICAicmVhc29uIjogItCS0LvQuNGP0LXRgiDQvdCwINGH0LXRgdGC0L3QvtGB0YLRjCDQvNCw0YLRh9CwOyDRgdC90Y/RgiDRgSDQutCw0YLQsNC70L7Qs9CwLiINCiAgICAgIH0NCiAgICB9DQogIH0sDQogIHsNCiAgICAiaWQiOiAicHJlZGljdC1wb3NpdGlvbiIsDQogICAgIm5hbWUiOiAi5L2N572u6aKE5rWLIE1PRCIsDQogICAgInNoYTI1NiI6IFsNCiAgICAgICJjODhlNjkyNmYyMGYyYzE1NDAyYmU0MzJjZTJlMWNjODMwNDQwYTAzNDNmY2IzNmMxOTQ4MDBmMmY0NjhlNjMwIiwNCiAgICAgICIzN2M4ODhlYTA4YjZjOTIwNzMzNTI3ODQwZjE0NzZjN2VmZmVjZmVjZDQxMWZhNGIwYjc5YjVhNGFkYmI3NWE5Ig0KICAgIF0sDQogICAgInJlYXNvbiI6ICLlvbHlk43lr7nlsYDlhazlubPvvIzlt7LkuIvmnrbjgIIiLA0KICAgICJzaW5jZSI6ICIyMDI2LTEwLTE0IiwNCiAgICAibG9jYWxlcyI6IHsNCiAgICAgICJlbiI6IHsNCiAgICAgICAgInJlYXNvbiI6ICJBZmZlY3RzIG1hdGNoIGZhaXJuZXNzOyByZW1vdmVkLiINCiAgICAgIH0sDQogICAgICAiZGUiOiB7DQogICAgICAgICJyZWFzb24iOiAiQmVlaW50csOkY2h0aWd0IGRpZSBGYWlybmVzcyBkZXIgUGFydGllOyBlbnRmZXJudC4iDQogICAgICB9LA0KICAgICAgImphIjogew0KICAgICAgICAicmVhc29uIjogIuWvvuWxgOOBruWFrOW5s+aAp+OBq+W9semfv+OBmeOCi+OBn+OCgeOAgeWPluOCiuS4i+OBkuOBvuOBl+OBn+OAgiINCiAgICAgIH0sDQogICAgICAicnUiOiB7DQogICAgICAgICJyZWFzb24iOiAi0JLQu9C40Y/QtdGCINC90LAg0YfQtdGB0YLQvdC+0YHRgtGMINC80LDRgtGH0LA7INGB0L3Rj9GCINGBINC60LDRgtCw0LvQvtCz0LAuIg0KICAgICAgfQ0KICAgIH0NCiAgfSwNCiAgew0KICAgICJpZCI6ICJxdWljay1jYW1lcmEiLA0KICAgICJuYW1lIjogIuW/q+mAn+ebuOacuuinhuinkiBNT0QiLA0KICAgICJzaGEyNTYiOiBbDQogICAgICAiNzlmYTMwYTczNjg2OWZjMTg2MTgwOWRmZmVjNmY4OWUxMTIwMDM2ZGExZGMxZmM0YWY5N2ZkOWI0MzBkYTU2NCINCiAgICBdLA0KICAgICJyZWFzb24iOiAi5a6Y5pa5IDIuMC4wLjUg5bey6Ieq5bim6Ieq5a6a5LmJ6ZWc5aS077yM5bey5LiL5p6244CCIiwNCiAgICAic2luY2UiOiAiMjAyNi0xMC0yMyIsDQogICAgImxvY2FsZXMiOiB7DQogICAgICAiZW4iOiB7DQogICAgICAgICJyZWFzb24iOiAiT2ZmaWNpYWwgMi4wLjAuNSBub3cgaW5jbHVkZXMgY3VzdG9tIGNhbWVyYSB2aWV3czsgcmVtb3ZlZC4iDQogICAgICB9LA0KICAgICAgImRlIjogew0KICAgICAgICAicmVhc29uIjogIkRpZSBvZmZpemllbGxlIFZlcnNpb24gMi4wLjAuNSBoYXQgZWlnZW5lIEthbWVyYXBlcnNwZWt0aXZlbjsgZW50ZmVybnQuIg0KICAgICAgfSwNCiAgICAgICJqYSI6IHsNCiAgICAgICAgInJlYXNvbiI6ICLlhazlvI8gMi4wLjAuNSDjgavjgqvjgrnjgr/jg6Djgqvjg6Hjg6njgYzku5jjgYTjgZ/jgZ/jgoHjgIHlj5bjgorkuIvjgZLjgb7jgZfjgZ/jgIIiDQogICAgICB9LA0KICAgICAgInJ1Ijogew0KICAgICAgICAicmVhc29uIjogItCSINC+0YTQuNGG0LjQsNC70YzQvdC+0Lwg0L7QsdC90L7QstC70LXQvdC40LggMi4wLjAuNSDQv9C+0Y/QstC40LvQuNGB0Ywg0YHQstC+0Lgg0YDQsNC60YPRgNGB0Ysg0LrQsNC80LXRgNGLOyDRgdC90Y/RgiDRgSDQutCw0YLQsNC70L7Qs9CwLiINCiAgICAgIH0NCiAgICB9DQogIH0NCl19", "signature": "gwv9K3zOYhqjTir9Hf1CZicBKtMQcec7WqTsYDDcbCtIUFlwWGsBcWDyptwADCWS/Cl8EzG656sfLT5HcXwMLg==" },
-            "updatedAt": "2026-11-08T06:28:32Z",    "mods": [
+            "updatedAt": "2026-12-08T01:36:48Z",    "mods": [
         {
             "id": "show-grid",
             "name": "地面格线 MOD",
@@ -1046,6 +1046,115 @@
                 }
             },
             "minManagerVersion": "1.3.14"
+        },
+    {
+      "id": "camerafollow",
+      "name": "视角跟随",
+      "author": "双持西瓜",
+      "feedback": "mailto:2221959286@qq.com",
+      "version": "0.6.0",
+      "updatedAt": "2026-12-08",
+      "summary": "选中一队单位后，按 G 开关镜头跟随。J 控制该单位阵亡后是否跟随最近的友军，K 控制是否跟随击杀者。两项同时开启时优先跟随击杀者。作者标注支持正式服和测试服。游戏内操作提示为中文。",
+      "file": "mods/camerafollow/CameraFollow.dll",
+      "sha256": "52928845eecb0a84c9923c63877ff40cfb467451aac726c2dbcbe3749418205f",
+      "size": 11264,
+      "type": "MelonMod",
+      "category": "Camera",
+      "tags": [
+        "视角",
+        "快捷键",
+        "跟随"
+      ],
+      "locales": {
+        "en": {
+          "name": "Camera Follow",
+          "summary": "Select a squad and press G to toggle camera follow. Use J to follow the nearest ally if the squad is destroyed, or K to follow the unit that destroyed it. K takes precedence if both are on. The author lists both Official and Test servers. In-game prompts are in Chinese."
+        },
+        "de": {
+          "name": "Kameraverfolgung",
+          "summary": "Wähle einen Trupp und schalte die Kameraverfolgung mit G um. J wechselt nach seiner Zerstörung zum nächsten Verbündeten, K zum Angreifer. Sind beide aktiv, hat K Vorrang. Laut Autor für den offiziellen und den Testserver. Die Hinweise im Spiel sind auf Chinesisch."
+        },
+        "ja": {
+          "name": "カメラ追従",
+          "summary": "部隊を選択し、G キーでカメラの追従を切り替えます。J は部隊が撃破されたときに最も近い味方を追従し、K は撃破した相手を追従します。両方有効な場合は K が優先されます。作者による対応環境は正式版とテスト版です。ゲーム内の案内は中国語です。"
+        },
+        "ru": {
+          "name": "Слежение камеры",
+          "summary": "Выберите отряд и нажмите G, чтобы включить слежение камеры. J переключает камеру на ближайшего союзника после гибели отряда, K — на уничтожившего его противника. Если включены оба режима, приоритет у K. Автор указывает поддержку основного и тестового серверов. Подсказки в игре на китайском."
         }
+      },
+      "minManagerVersion": "1.3.14"
+    },
+    {
+      "id": "placementbrush",
+      "name": "试验场刷兵",
+      "author": "双持西瓜",
+      "feedback": "mailto:2221959286@qq.com",
+      "version": "0.26.0",
+      "updatedAt": "2026-12-08",
+      "summary": "打开试验场工具并选择任意等级的兵种，按住 Ctrl 和鼠标右键即可在场地中央连续生成单位，画面会显示数量。操作时请保持工具打开。仅在试验场使用，包含远征试验场。作者标注支持正式服和测试服。",
+      "file": "mods/placementbrush/PlacementBrush.dll",
+      "sha256": "665f10fff2d13ab4798b52ee2ea7f2a954f3fea4e3841487dc774314eb1c28f0",
+      "size": 10752,
+      "type": "MelonMod",
+      "category": "Misc",
+      "tags": [
+        "试验场",
+        "刷单位"
+      ],
+      "locales": {
+        "en": {
+          "name": "Placement Brush",
+          "summary": "Open the Testing Grounds tool and select a unit of any level. Hold Ctrl and the right mouse button to place units at the center and see the count. Keep the tool open. For Testing Grounds only, including the Expedition test area. The author lists both Official and Test servers."
+        },
+        "de": {
+          "name": "Einheitenpinsel für das Testgelände",
+          "summary": "Öffne das Werkzeug im Testgelände und wähle eine Einheit beliebiger Stufe. Halte Strg und die rechte Maustaste gedrückt, um Einheiten in der Mitte zu platzieren. Die Anzahl wird angezeigt. Lass das Werkzeug geöffnet. Nur für das Testgelände, auch in der Expedition. Laut Autor für den offiziellen und den Testserver."
+        },
+        "ja": {
+          "name": "試験場のユニット配置ブラシ",
+          "summary": "試験場ツールを開いて任意のレベルのユニットを選び、Ctrl キーとマウスの右ボタンを押し続けると、中央に連続配置できます。配置数が表示されます。ツールは開いたままにしてください。遠征の試験場を含む試験場専用です。作者による対応環境は正式版とテスト版です。"
+        },
+        "ru": {
+          "name": "Кисть размещения на полигоне",
+          "summary": "Откройте инструмент полигона и выберите бойца любого уровня. Удерживайте Ctrl и правую кнопку мыши, чтобы размещать бойцов в центре. Счётчик появится на экране. Оставьте инструмент открытым. Только для полигона, включая полигон экспедиции. Автор указывает поддержку основного и тестового серверов."
+        }
+      },
+      "minManagerVersion": "1.3.14"
+    },
+    {
+      "id": "yukisvoicepack",
+      "name": "千层雪的指挥官语音包",
+      "author": "千层雪_Yuki",
+      "feedback": "https://space.bilibili.com/167128185",
+      "version": "1.3.0",
+      "updatedAt": "2026-12-08",
+      "summary": "为战斗加入指挥官语音。装好插件后，从作者视频简介下载单独的语音资源，并按作者说明将资源放到游戏目录下的 Mods/YukisVoicepack/packs。作者视频：https://www.bilibili.com/video/BV1ME1HzzErz/。作者标注支持正式服和测试服。",
+      "file": "mods/yukisvoicepack/YukisVoicepack.dll",
+      "sha256": "629d27b3ad106a7d781a10adf60b453326dbe8e9e66525d02089834fb82823d1",
+      "size": 61440,
+      "type": "MelonMod",
+      "category": "Misc",
+      "tags": [],
+      "locales": {
+        "en": {
+          "name": "Yuki’s Commander Voice Pack",
+          "summary": "Adds commander voices to battles. After installing the plugin, get the separate audio files from the author’s video description and place them in Mods/YukisVoicepack/packs under the game folder. Author’s video: https://www.bilibili.com/video/BV1ME1HzzErz/. The author lists both Official and Test servers."
+        },
+        "de": {
+          "name": "Yukis Kommandanten-Sprachpaket",
+          "summary": "Ergänzt Gefechte um Kommandantenstimmen. Installiere das Plugin, lade die separaten Audiodateien aus der Videobeschreibung des Autors und lege sie unter Mods/YukisVoicepack/packs im Spielordner ab. Video: https://www.bilibili.com/video/BV1ME1HzzErz/. Laut Autor für den offiziellen und den Testserver."
+        },
+        "ja": {
+          "name": "千層雪の指揮官ボイスパック",
+          "summary": "戦闘に指揮官の音声を追加します。プラグインを導入したら、作者の動画説明欄から別途音声素材を入手し、ゲームフォルダ内の Mods/YukisVoicepack/packs に配置してください。作者の動画：https://www.bilibili.com/video/BV1ME1HzzErz/。作者による対応環境は正式版とテスト版です。"
+        },
+        "ru": {
+          "name": "Голосовой пакет командира от Yuki",
+          "summary": "Добавляет голос командира в боях. После установки плагина скачайте отдельные аудиофайлы по ссылке в описании видео автора и поместите их в Mods/YukisVoicepack/packs внутри папки игры. Видео автора: https://www.bilibili.com/video/BV1ME1HzzErz/. Автор указывает поддержку основного и тестового серверов."
+        }
+      },
+      "minManagerVersion": "1.3.14"
+    }
     ]
 }
