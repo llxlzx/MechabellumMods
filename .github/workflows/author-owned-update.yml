@@ -1,0 +1,111 @@
+# Deployment template only: copy this file and tools/author_owned_update.py into
+# the Mods repository; configure the verified URL and secret before enabling it.
+name: Publish owned Mod updates
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: Optional queued submission hint; the whole durable queue is drained
+        required: false
+        type: string
+  schedule:
+    - cron: '4,9,14,19,24,29,34,39,44,49,54,59 * * * *'
+permissions:
+  contents: read
+concurrency:
+  group: mod-catalog-publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    # A staged workflow remains inert until the maintainer supplies a verified URL.
+    if: ${{ github.repository == 'llxlzx/MechabellumMods' && github.ref == 'refs/heads/master' && vars.AUTHOR_PUBLISH_API_BASE_URL != '' }}
+    environment: mod-catalog-production
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    permissions:
+      contents: read
+    env:
+      AUTHOR_SCAN_BACKEND: ${{ vars.AUTHOR_SCAN_BACKEND || (vars.AUTHOR_SCAN_COMMAND_JSON && 'command') || 'clamav' }}
+    steps:
+      - name: Verify runner and publisher credentials are configured
+        env:
+          PUBLISH_RUNNER_TOKEN: ${{ secrets.PUBLISH_RUNNER_TOKEN }}
+          AUTHOR_CATALOG_APP_ID: ${{ vars.AUTHOR_CATALOG_APP_ID }}
+          AUTHOR_CATALOG_APP_KEY_READY: ${{ secrets.AUTHOR_CATALOG_APP_KEY != '' }}
+        shell: bash
+        run: |
+          if [ -z "$PUBLISH_RUNNER_TOKEN" ]; then
+            echo '::error::Configure the PUBLISH_RUNNER_TOKEN repository secret before enabling publication.'
+            exit 1
+          fi
+          if [ -z "$AUTHOR_CATALOG_APP_ID" ] || [ "$AUTHOR_CATALOG_APP_KEY_READY" != 'true' ]; then
+            echo '::error::Configure the catalog GitHub App ID and private-key secret before enabling publication.'
+            exit 1
+          fi
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: master
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /catalog.json
+            /tools/author_owned_update.py
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - name: Check for pending updates
+        id: queue
+        env:
+          AUTHOR_PUBLISH_API_BASE_URL: ${{ vars.AUTHOR_PUBLISH_API_BASE_URL }}
+          PUBLISH_RUNNER_TOKEN: ${{ secrets.PUBLISH_RUNNER_TOKEN }}
+        run: |
+          set -eu
+          state="$(python tools/author_owned_update.py --repo-dir . --queue-status)"
+          echo "state=$state" >> "$GITHUB_OUTPUT"
+      - name: Prepare official ClamAV databases for this batch
+        if: steps.queue.outputs.state == 'pending' && env.AUTHOR_SCAN_BACKEND == 'clamav'
+        run: |
+          set -eu
+          sudo apt-get -o Acquire::Retries=3 update -qq
+          sudo apt-get -o Acquire::Retries=3 install --no-install-recommends -y clamav clamav-freshclam
+          sudo systemctl stop clamav-freshclam.service
+          for delay in 0 10 30; do
+            sleep "$delay"
+            if sudo timeout 180s freshclam --quiet; then
+              exit 0
+            fi
+          done
+          exit 1
+      - name: Obtain a repository-scoped publisher token
+        id: publisher
+        if: steps.queue.outputs.state == 'pending'
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
+        with:
+          owner: ${{ github.repository_owner }}
+          repositories: MechabellumMods
+          app-id: ${{ vars.AUTHOR_CATALOG_APP_ID }}
+          private-key: ${{ secrets.AUTHOR_CATALOG_APP_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-checks: read
+      - name: Verify and publish the durable queue
+        if: steps.queue.outputs.state == 'pending'
+        env:
+          GH_TOKEN: ${{ steps.publisher.outputs.token }}
+          AUTHOR_PUBLISH_API_BASE_URL: ${{ vars.AUTHOR_PUBLISH_API_BASE_URL }}
+          PUBLISH_RUNNER_TOKEN: ${{ secrets.PUBLISH_RUNNER_TOKEN }}
+          AUTHOR_COS_CREDENTIAL_MODE: broker
+          CATALOG_BRANCH: master
+          JOB_HINT: ${{ inputs.job_id }}
+          AUTHOR_CLAMSCAN_PATH: /usr/bin/clamscan
+          AUTHOR_CLAMAV_DATABASE: /var/lib/clamav
+          # Optional overrides for an existing maintainer-managed scanner.
+          AUTHOR_SCAN_COMMAND_JSON: ${{ vars.AUTHOR_SCAN_COMMAND_JSON }}
+          AUTHOR_SCAN_ENGINE_ID: ${{ vars.AUTHOR_SCAN_ENGINE_ID }}
+          AUTHOR_SCAN_MAX_FILE_BYTES: ${{ vars.AUTHOR_SCAN_MAX_FILE_BYTES }}
+          AUTHOR_SCAN_TIMEOUT_SECONDS: '120'
+        run: |
+          set -eu
+          git config --local credential.https://github.com.helper '!gh auth git-credential'
+          python tools/author_owned_update.py --repo-dir . --branch "$CATALOG_BRANCH" --job-id "$JOB_HINT"
