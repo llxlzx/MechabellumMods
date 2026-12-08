@@ -1354,7 +1354,7 @@ def synchronize_mirror_catalog(job_id, job, lease, api, mirror, repository, payl
     raise PublishError("catalog_repair_pending")
 
 
-def process_job(job_id: str, api, inbox, mirror, repository, credential_factory=None, scanner=None) -> str:
+def process_job(job_id: str, api, inbox, mirror, repository, credential_factory=None, scanner=None, site_sync=None) -> str:
     if not isinstance(job_id, str) or not SAFE_JOB.fullmatch(job_id):
         return "invalid_job_id"
     lease = None
@@ -1425,6 +1425,14 @@ def process_job(job_id: str, api, inbox, mirror, repository, credential_factory=
             commit, digest, changed = synchronize_mirror_catalog(job_id, job, lease, api, mirror, repository, payload_entry)
             if changed:
                 raise PublishError("catalog_entry_changed")
+            if site_sync is not None:
+                api.authorize(job_id, lease)
+                # A failed site update stays in the durable repair queue. The Git receipt
+                # and verified mirror files can be reused by the next scheduled attempt.
+                try:
+                    site_sync(digest, job_id, lease)
+                except Exception:
+                    raise PublishError("catalog_repair_pending") from None
             api.result(job_id, {**lease, "status": "published", "commitSha": commit, "catalogSha256": digest, "mirrorCatalogSha256": digest})
             return "published"
     except Exception as error:
@@ -1437,7 +1445,7 @@ def process_job(job_id: str, api, inbox, mirror, repository, credential_factory=
         return code
 
 
-def drain(api, inbox, mirror, repository, preferred: str | None = None, credential_factory=None) -> list[tuple[str, str]]:
+def drain(api, inbox, mirror, repository, preferred: str | None = None, credential_factory=None, site_sync=None) -> list[tuple[str, str]]:
     # Drain the durable queue, not only the dispatch's hint: triggers may be consolidated.
     ids = [item["jobId"] for item in api.queue()]
     if not ids:
@@ -1450,7 +1458,7 @@ def drain(api, inbox, mirror, repository, preferred: str | None = None, credenti
         ids.remove(preferred); ids.insert(0, preferred)
     results = []
     for job_id in dict.fromkeys(ids):
-        status = process_job(job_id, api, inbox, mirror, repository, credential_factory, scanner)
+        status = process_job(job_id, api, inbox, mirror, repository, credential_factory, scanner, site_sync)
         results.append((job_id, status))
         label = job_id if isinstance(job_id, str) and SAFE_JOB.fullmatch(job_id) else "invalid-job"
         print(f"{label}: {status}")
@@ -1463,6 +1471,7 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Drain trusted author updates; configure secrets using environment variables.")
     parser.add_argument("--repo-dir", type=Path, required=True); parser.add_argument("--branch", default="master"); parser.add_argument("--job-id", default=None)
     parser.add_argument("--queue-status", action="store_true", help="Only report whether a job is waiting. Does not claim a job.")
+    parser.add_argument("--site-catalog-script", type=Path, help="Trusted website synchronizer from the protected repository.")
     args = parser.parse_args(argv)
     try:
         api = AuthorApi(os.environ.get("AUTHOR_PUBLISH_API_BASE_URL", ""), os.environ.get("PUBLISH_RUNNER_TOKEN", ""))
@@ -1483,7 +1492,15 @@ def main(argv=None) -> int:
             raise PublishError("runner_not_configured")
         repository = AtomicGitCatalog(args.repo_dir, args.branch)
         repository.verify_target()
-        results = drain(api, inbox, mirror, repository, args.job_id, credential_factory)
+        site_sync = None
+        if args.site_catalog_script:
+            script = args.site_catalog_script.resolve(strict=True)
+
+            def site_sync(digest, job_id, lease):
+                subprocess.run(["node", str(script), "--scheduled", digest],
+                               input=json.dumps({"jobId": job_id, **lease}), text=True, check=True, timeout=420)
+
+        results = drain(api, inbox, mirror, repository, args.job_id, credential_factory, site_sync)
         return 0 if all(status in ("published", "publication_busy", "review_checks_pending") for _, status in results) else 1
     except Exception as error:
         print(error.code if isinstance(error, PublishError) else "unexpected_failure")

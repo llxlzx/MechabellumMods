@@ -1,5 +1,5 @@
-# Deployment template only: copy this file and tools/author_owned_update.py into
-# the Mods repository; configure the verified URL and secret before enabling it.
+# Deployment template for the Mods repository. Copy the built runner scripts
+# alongside it and configure the verified URL and secret before enabling it.
 name: Publish owned Mod updates
 on:
   workflow_dispatch:
@@ -59,9 +59,16 @@ jobs:
           sparse-checkout: |
             /catalog.json
             /tools/author_owned_update.py
+            /tools/publish_mod_catalog.mjs
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Check the website synchronization bundle
+        run: node --check tools/publish_mod_catalog.mjs
       - name: Check for pending updates
         id: queue
         env:
@@ -121,4 +128,4 @@ jobs:
         run: |
           set -eu
           git config --local credential.https://github.com.helper '!gh auth git-credential'
-          python tools/author_owned_update.py --repo-dir . --branch "$CATALOG_BRANCH" --job-id "$JOB_HINT"
+          python tools/author_owned_update.py --repo-dir . --branch "$CATALOG_BRANCH" --job-id "$JOB_HINT" --site-catalog-script tools/publish_mod_catalog.mjs
