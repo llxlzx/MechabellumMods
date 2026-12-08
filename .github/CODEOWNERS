@@ -4,3 +4,4 @@
 /.gitattributes           @llxlzx
 /.gitmodules              @llxlzx
 /tools/author_owned_update.py   @llxlzx
+/tools/publish_mod_catalog.mjs   @llxlzx
