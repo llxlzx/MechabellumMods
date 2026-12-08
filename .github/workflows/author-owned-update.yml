@@ -4,6 +4,10 @@ name: Publish owned Mod updates
 on:
   workflow_dispatch:
     inputs:
+      queue_only:
+        description: Check the runner queue and GitHub App installation
+        type: boolean
+        default: false
       job_id:
         description: Optional queued submission hint; the whole durable queue is drained
         required: false
@@ -17,14 +21,14 @@ concurrency:
   cancel-in-progress: false
 jobs:
   publish:
-    # A staged workflow remains inert until the maintainer supplies a verified URL.
-    if: ${{ github.repository == 'llxlzx/MechabellumMods' && github.ref == 'refs/heads/master' && vars.AUTHOR_PUBLISH_API_BASE_URL != '' }}
+    if: ${{ github.repository == 'llxlzx/MechabellumMods' && github.ref == 'refs/heads/master' && (vars.AUTHOR_PUBLISH_API_BASE_URL != '' || (github.event_name == 'workflow_dispatch' && inputs.queue_only)) }}
     environment: mod-catalog-production
     runs-on: ubuntu-latest
     timeout-minutes: 55
     permissions:
       contents: read
     env:
+      AUTHOR_PUBLISH_API_BASE_URL: ${{ (inputs.queue_only && vars.AUTHOR_PUBLISH_CHECK_URL) || vars.AUTHOR_PUBLISH_API_BASE_URL }}
       AUTHOR_SCAN_BACKEND: ${{ vars.AUTHOR_SCAN_BACKEND || (vars.AUTHOR_SCAN_COMMAND_JSON && 'command') || 'clamav' }}
     steps:
       - name: Verify runner and publisher credentials are configured
@@ -34,6 +38,10 @@ jobs:
           AUTHOR_CATALOG_APP_KEY_READY: ${{ secrets.AUTHOR_CATALOG_APP_KEY != '' }}
         shell: bash
         run: |
+          if [ -z "$AUTHOR_PUBLISH_API_BASE_URL" ]; then
+            echo '::error::Configure the HTTPS runner URL for this mode.'
+            exit 1
+          fi
           if [ -z "$PUBLISH_RUNNER_TOKEN" ]; then
             echo '::error::Configure the PUBLISH_RUNNER_TOKEN repository secret before enabling publication.'
             exit 1
@@ -57,14 +65,13 @@ jobs:
       - name: Check for pending updates
         id: queue
         env:
-          AUTHOR_PUBLISH_API_BASE_URL: ${{ vars.AUTHOR_PUBLISH_API_BASE_URL }}
           PUBLISH_RUNNER_TOKEN: ${{ secrets.PUBLISH_RUNNER_TOKEN }}
         run: |
           set -eu
           state="$(python tools/author_owned_update.py --repo-dir . --queue-status)"
           echo "state=$state" >> "$GITHUB_OUTPUT"
       - name: Prepare official ClamAV databases for this batch
-        if: steps.queue.outputs.state == 'pending' && env.AUTHOR_SCAN_BACKEND == 'clamav'
+        if: ${{ !inputs.queue_only && steps.queue.outputs.state == 'pending' && env.AUTHOR_SCAN_BACKEND == 'clamav' }}
         run: |
           set -eu
           sudo apt-get -o Acquire::Retries=3 update -qq
@@ -79,7 +86,7 @@ jobs:
           exit 1
       - name: Obtain a repository-scoped publisher token
         id: publisher
-        if: steps.queue.outputs.state == 'pending'
+        if: ${{ inputs.queue_only || steps.queue.outputs.state == 'pending' }}
         uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
         with:
           owner: ${{ github.repository_owner }}
@@ -89,11 +96,17 @@ jobs:
           permission-contents: write
           permission-pull-requests: write
           permission-checks: read
-      - name: Verify and publish the durable queue
-        if: steps.queue.outputs.state == 'pending'
+      - name: Verify the publisher installation
+        if: ${{ inputs.queue_only }}
         env:
           GH_TOKEN: ${{ steps.publisher.outputs.token }}
-          AUTHOR_PUBLISH_API_BASE_URL: ${{ vars.AUTHOR_PUBLISH_API_BASE_URL }}
+        run: |
+          repositories="$(gh api --paginate /installation/repositories --jq '.repositories[].full_name')"
+          test "$repositories" = 'llxlzx/MechabellumMods'
+      - name: Verify and publish the durable queue
+        if: ${{ !inputs.queue_only && steps.queue.outputs.state == 'pending' }}
+        env:
+          GH_TOKEN: ${{ steps.publisher.outputs.token }}
           PUBLISH_RUNNER_TOKEN: ${{ secrets.PUBLISH_RUNNER_TOKEN }}
           AUTHOR_COS_CREDENTIAL_MODE: broker
           CATALOG_BRANCH: master
