@@ -25,7 +25,7 @@ import urllib.parse
 import urllib.request
 from contextlib import closing
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 MAX_FILE = 104857599
@@ -852,7 +852,18 @@ def rebuild_catalog(raw: bytes, job: dict, payload_entry: dict) -> tuple[bytes, 
         mods.append(current)
     else:
         mods[mods.index(previous)] = current
-    catalog["updatedAt"] = stamp
+    if catalog.pop("catalogSigned", None) is not None:
+        # A queued job may predate the last publisher. The time of its scan and
+        # the preceding signed revision give a reproducible, increasing revision.
+        try:
+            previous_revision = datetime.fromisoformat(catalog["updatedAt"])
+            scan_time = datetime.fromisoformat(payload_entry.get("securityScan", {}).get("scannedAt") or stamp)
+            revision = max(previous_revision + timedelta(milliseconds=1), scan_time).astimezone(timezone.utc)
+            catalog["updatedAt"] = revision.isoformat(timespec="milliseconds").replace("+00:00", "Z")
+        except (ValueError, TypeError, KeyError, OverflowError):
+            raise PublishError("invalid_catalog") from None
+    else:
+        catalog["updatedAt"] = stamp
     try:
         updated = (json.dumps(catalog, ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode("utf-8")
     except (ValueError, TypeError, UnicodeError):
@@ -900,6 +911,11 @@ class AuthorApi:
                 raise PublishError("publish_api_failed") from None
         raise PublishError("publish_api_failed")
 
+    def probe_queue(self):
+        response = self.call("/v1/publish/jobs?probe=1")
+        if not isinstance(response, dict) or response.get("reachable") is not True or not isinstance(response.get("queued"), bool):
+            raise PublishError("invalid_queue_response")
+
     def queue(self):
         jobs, cursor, seen_cursors, seen_jobs = [], None, set(), set()
         # The service indexes only active jobs; completed history does not starve
@@ -924,11 +940,16 @@ class AuthorApi:
 
     def claim(self, job_id):
         return self.call(f"/v1/publish/jobs/{job_id}/claim", {
-            "catalogMetadataVersion": 1, "claimToken": secrets.token_hex(32),
+            "catalogMetadataVersion": 1, "commitRecoveryVersion": 1, "claimToken": secrets.token_hex(32),
         })
 
     def authorize(self, job_id, lease):
         return self.call(f"/v1/publish/jobs/{job_id}/authorize", lease)
+
+    def authorize_sync(self, job_id, lease, digest=None):
+        allowed = self.call(f"/v1/publish/jobs/{job_id}/authorize", {**lease, "stage": "sync"})
+        if digest and allowed.get("repairOnly") and allowed.get("catalogSha256") != digest:
+            raise PublishError("catalog_repair_pending")
 
     def credentials(self, job_id, lease):
         try:
@@ -1085,10 +1106,27 @@ class BrokerSession:
 class AtomicGitCatalog:
     repository_slug = "llxlzx/MechabellumMods"
 
-    def __init__(self, directory: Path, branch: str):
+    def __init__(self, directory: Path, branch: str, require_signed=False, signing_key=None):
         if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,127}", branch) or ".." in branch or branch.endswith("/"):
             raise PublishError("unsafe_branch")
         self.directory, self.branch = directory.resolve(), branch
+        self.require_signed, self._signing_key = require_signed, signing_key
+
+    def catalog_signature(self, catalog: bytes, *, sign=False):
+        if not self.require_signed:
+            return catalog
+        environment = scanner_environment()
+        if sign:
+            if not self._signing_key:
+                raise PublishError("catalog_signing_unavailable")
+            environment["AUTHOR_CATALOG_SIGNING_KEY"] = self._signing_key
+        try:
+            script = Path(__file__).with_name("catalog-signature.cjs")
+            signed = subprocess.run(["node", str(script), "--sign" if sign else "--verify"],
+                input=catalog, env=environment, capture_output=True, check=True, timeout=30)
+        except (OSError, subprocess.SubprocessError):
+            raise PublishError("catalog_signing_unavailable" if sign else "invalid_catalog_signature") from None
+        return signed.stdout if sign else catalog
 
     def command(self, args, data=None, env=None, stdin=None):
         try:
@@ -1105,7 +1143,7 @@ class AtomicGitCatalog:
         self.command(["fetch", "--no-tags", "origin", self.branch])
         head = self.command(["rev-parse", "FETCH_HEAD"]).decode().strip()
         raw = self.command(["show", head + ":catalog.json"])
-        return head, raw
+        return head, self.catalog_signature(raw)
 
     def verify_target(self):
         urls = {prefix + suffix for prefix in ("https://github.com/", "git@github.com:", "ssh://git@github.com/")
@@ -1164,7 +1202,7 @@ class AtomicGitCatalog:
             self.command(["fetch", "--no-tags", "origin", ref])
             previous = self.command(["rev-parse", "FETCH_HEAD"]).decode().strip()
             old_base = self.command(["rev-parse", previous + "^1"]).decode().strip()
-            stored = self.command(["show", previous + ":catalog.json"])
+            stored = self.catalog_signature(self.command(["show", previous + ":catalog.json"]))
             old_entry = authoritative_catalog_entry(stored, job["grant"]["id"]) or {}
             # Rebuild the exact old tree. Only scan time and engine can vary
             # between clean checks of the same privately hashed bytes.
@@ -1182,7 +1220,16 @@ class AtomicGitCatalog:
                 raise PublishError("review_branch_changed") from None
             current_scan = old_engine == payload_entry["securityScan"]["engine"]
             old_payload = {**payload_entry, "securityScan": {**payload_entry["securityScan"], "scannedAt": old_time, "engine": old_engine}}
-            old_catalog, _ = rebuild_catalog(self.command(["show", old_base + ":catalog.json"]), job, old_payload)
+            old_base_catalog = self.catalog_signature(self.command(["show", old_base + ":catalog.json"]))
+            old_catalog, _ = rebuild_catalog(old_base_catalog, job, old_payload)
+            if self.require_signed:
+                signed_fields = json.loads(stored)
+                del signed_fields["catalogSigned"]
+                if signed_fields != json.loads(old_catalog):
+                    raise PublishError("review_branch_changed")
+                # ECDSA signatures need not be byte-identical after another sign.
+                # Preserve the verified bytes while comparing the whole PR tree.
+                old_catalog = stored
             expected = self.candidate_commit(old_base, old_catalog, payloads, job["jobId"])
             tree = lambda rev: self.command(["rev-parse", rev + "^{tree}"]).strip()
             if tree(expected) != tree(previous):
@@ -1190,7 +1237,7 @@ class AtomicGitCatalog:
         if previous and old_base == parent and current_scan:
             head = previous
         else:
-            head = self.candidate_commit(parent, catalog, payloads, job["jobId"], previous)
+            head = self.candidate_commit(parent, self.catalog_signature(catalog, sign=True), payloads, job["jobId"], previous)
             authorize()
             self.command(["push", "origin", head + ":" + ref])
         self.protect_and_merge(branch, head, authorize)
@@ -1339,9 +1386,9 @@ def synchronize_mirror_catalog(job_id, job, lease, api, mirror, repository, payl
             latest, _ = repository.snapshot()
             if latest != commit:
                 continue
-            api.authorize(job_id, lease)
-            mirror.put_catalog(raw)
             digest = hashlib.sha256(raw).hexdigest()
+            api.authorize_sync(job_id, lease, digest)
+            mirror.put_catalog(raw)
             if hashlib.sha256(mirror.read_catalog()).hexdigest() != digest:
                 raise PublishError("mirror_catalog_mismatch")
             latest, _ = repository.snapshot()
@@ -1364,8 +1411,6 @@ def process_job(job_id: str, api, inbox, mirror, repository, credential_factory=
         if job.get("jobId") != job_id:
             raise PublishError("invalid_manifest")
         inspect_manifest(job)
-        if credential_factory is not None:
-            inbox, mirror = credential_factory(job, lease)
         try:
             initial_head, initial_catalog = repository.snapshot()
             initial_state = catalog_job_state(initial_catalog, job)
@@ -1375,6 +1420,10 @@ def process_job(job_id: str, api, inbox, mirror, repository, credential_factory=
             # A repair retry must stay recoverable while the authoritative file
             # is temporarily unreadable or invalid; never copy it or use inbox data.
             raise PublishError("catalog_repair_pending") from None
+        if claimed.get("repairOnly") is True and initial_state != "committed":
+            raise PublishError("catalog_repair_pending")
+        if credential_factory is not None:
+            inbox, mirror = credential_factory(job, lease)
         if initial_state == "changed":
             # The old job may have left a stale mirror before another writer
             # changed this Mod. Recovery needs no inbox bytes or Git/payload write.
@@ -1395,19 +1444,21 @@ def process_job(job_id: str, api, inbox, mirror, repository, credential_factory=
                 (payload_entry["sha256"], payload_entry["size"]) if assembled is not None else None), "sha256": payload_entry["sha256"]}
             # Scanner audit metadata also counts towards the final directory budget.
             rebuild_catalog(baseline, job, payload_entry)
-            for attempt in range(4):
-                parent, raw = repository.snapshot(); updated, needs_commit = rebuild_catalog(raw, job, payload_entry)
-                api.authorize(job_id, lease)
-                if needs_commit:
+            if committed_source is None:
+                for attempt in range(4):
+                    parent, raw = repository.snapshot(); updated, needs_commit = rebuild_catalog(raw, job, payload_entry)
+                    if not needs_commit:
+                        break
+                    api.authorize(job_id, lease)
                     try:
                         repository.commit(parent, updated, payloads, job, payload_entry, lambda: api.authorize(job_id, lease))
                     except PublishError as error:
                         if error.code == "git_push_conflict" and attempt < 3:
                             continue
                         raise
-                break
-            else:
-                raise PublishError("git_push_conflict")
+                    break
+                else:
+                    raise PublishError("git_push_conflict")
             # An open proposal or queued merge cannot release even an unlisted
             # object to COS. Read the default branch back before touching COS.
             committed_head, committed = repository.snapshot()
@@ -1421,12 +1472,12 @@ def process_job(job_id: str, api, inbox, mirror, repository, credential_factory=
                 raise PublishError("committed_payload_mismatch")
             repository.verify_payloads_at(committed_head, payloads)
             for payload in payloads:
-                api.authorize(job_id, lease); mirror.upload_payload(payload)
+                api.authorize_sync(job_id, lease); mirror.upload_payload(payload)
             commit, digest, changed = synchronize_mirror_catalog(job_id, job, lease, api, mirror, repository, payload_entry)
             if changed:
                 raise PublishError("catalog_entry_changed")
             if site_sync is not None:
-                api.authorize(job_id, lease)
+                api.authorize_sync(job_id, lease, digest)
                 # A failed site update stays in the durable repair queue. The Git receipt
                 # and verified mirror files can be reused by the next scheduled attempt.
                 try:
@@ -1470,11 +1521,17 @@ def drain(api, inbox, mirror, repository, preferred: str | None = None, credenti
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Drain trusted author updates; configure secrets using environment variables.")
     parser.add_argument("--repo-dir", type=Path, required=True); parser.add_argument("--branch", default="master"); parser.add_argument("--job-id", default=None)
-    parser.add_argument("--queue-status", action="store_true", help="Only report whether a job is waiting. Does not claim a job.")
+    check = parser.add_mutually_exclusive_group()
+    check.add_argument("--queue-status", action="store_true", help="Record runner liveness and report whether a job is due.")
+    check.add_argument("--probe-queue", action="store_true", help="Check queue access without updating liveness or claiming work.")
     parser.add_argument("--site-catalog-script", type=Path, help="Trusted website synchronizer from the protected repository.")
     args = parser.parse_args(argv)
     try:
         api = AuthorApi(os.environ.get("AUTHOR_PUBLISH_API_BASE_URL", ""), os.environ.get("PUBLISH_RUNNER_TOKEN", ""))
+        if args.probe_queue:
+            api.probe_queue()
+            print("connected")
+            return 0
         if args.queue_status:
             print("pending" if api.queue() else "empty")
             return 0
@@ -1490,7 +1547,11 @@ def main(argv=None) -> int:
                 os.environ.get("MIRROR_COS_SECRET_ID", ""), os.environ.get("MIRROR_COS_SECRET_KEY", ""), os.environ.get("MIRROR_COS_SESSION_TOKEN", ""))
         else:
             raise PublishError("runner_not_configured")
-        repository = AtomicGitCatalog(args.repo_dir, args.branch)
+        key = os.environ.pop("AUTHOR_CATALOG_SIGNING_KEY", None)
+        require_signed = os.environ.get("AUTHOR_REQUIRE_CATALOG_SIGNATURE") == "1"
+        if require_signed and (not key or not args.site_catalog_script):
+            raise PublishError("catalog_signing_unavailable")
+        repository = AtomicGitCatalog(args.repo_dir, args.branch, require_signed=require_signed, signing_key=key)
         repository.verify_target()
         site_sync = None
         if args.site_catalog_script:

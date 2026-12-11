@@ -1,4 +1,120 @@
-// ../../website/tools/publish-mod-catalog.mjs
+import { createRequire as createBundleRequire } from "node:module"; const require = createBundleRequire(import.meta.url);
+var __create = Object.create;
+var __defProp = Object.defineProperty;
+var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __getProtoOf = Object.getPrototypeOf;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __require = /* @__PURE__ */ ((x) => typeof require !== "undefined" ? require : typeof Proxy !== "undefined" ? new Proxy(x, {
+  get: (a, b) => (typeof require !== "undefined" ? require : a)[b]
+}) : x)(function(x) {
+  if (typeof require !== "undefined") return require.apply(this, arguments);
+  throw Error('Dynamic require of "' + x + '" is not supported');
+});
+var __commonJS = (cb, mod) => function __require2() {
+  return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+};
+var __copyProps = (to, from, except, desc) => {
+  if (from && typeof from === "object" || typeof from === "function") {
+    for (let key3 of __getOwnPropNames(from))
+      if (!__hasOwnProp.call(to, key3) && key3 !== except)
+        __defProp(to, key3, { get: () => from[key3], enumerable: !(desc = __getOwnPropDesc(from, key3)) || desc.enumerable });
+  }
+  return to;
+};
+var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(
+  // If the importer is in node compatibility mode or this is not an ESM
+  // file that has been converted to a CommonJS file using a Babel-
+  // compatible transform (i.e. "__esModule" has not been set), then set
+  // "default" to the CommonJS "module.exports" for node compatibility.
+  isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
+  mod
+));
+
+// tools/catalog-public-key.json
+var require_catalog_public_key = __commonJS({
+  "tools/catalog-public-key.json"(exports, module) {
+    module.exports = { spkiBase64: "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEUMZGx+LX3VIOaOiXao0ppddS+WN8QAcG2oj4luaBsa5WpJaB7qd6uzNySHITefQIEeP0z3zSDVxjU9O1xVIBKQ==" };
+  }
+});
+
+// tools/catalog-signature.cjs
+var require_catalog_signature = __commonJS({
+  "tools/catalog-signature.cjs"(exports, module) {
+    var { createPrivateKey, createPublicKey: createPublicKey3, sign, verify: verify3 } = __require("node:crypto");
+    var { readFileSync: readFileSync2 } = __require("node:fs");
+    var { isDeepStrictEqual } = __require("node:util");
+    var { spkiBase64 } = require_catalog_public_key();
+    var protocol = "mmm-mod-catalog-v1";
+    var MAX_CATALOG_BYTES2 = 8 * 1024 * 1024;
+    var productionKey = createPublicKey3({ key: Buffer.from(spkiBase64, "base64"), format: "der", type: "spki" });
+    var decoder = new TextDecoder("utf-8", { fatal: true });
+    var object = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+    function validateCatalog(catalog) {
+      if (!object(catalog) || Object.hasOwn(catalog, "catalogSigned") || !Array.isArray(catalog.mods) || catalog.mods.length > 1e3 || typeof catalog.updatedAt !== "string" || !Number.isFinite(Date.parse(catalog.updatedAt))) throw Error("invalid_catalog");
+      const ids = /* @__PURE__ */ new Set();
+      for (const mod of catalog.mods) {
+        if (!object(mod) || typeof mod.id !== "string" || !/^[a-z0-9][a-z0-9._-]{0,63}$/.test(mod.id) || ids.has(mod.id) || typeof mod.sha256 !== "string" || !/^[a-fA-F0-9]{64}$/.test(mod.sha256))
+          throw Error("invalid_catalog");
+        ids.add(mod.id);
+      }
+    }
+    function parse2(bytes) {
+      if (!(bytes instanceof Uint8Array) || !bytes.length || bytes.length > MAX_CATALOG_BYTES2)
+        throw Error("invalid_catalog");
+      const document = JSON.parse(decoder.decode(bytes));
+      if (!object(document)) throw Error("invalid_catalog");
+      return document;
+    }
+    function verifyCatalog2(bytes, key3 = productionKey) {
+      const { catalogSigned, ...publicCatalog2 } = parse2(bytes);
+      if (!object(catalogSigned) || typeof catalogSigned.payload !== "string" || typeof catalogSigned.signature !== "string" || catalogSigned.signature.length !== 88) throw Error("invalid_catalog_signature");
+      const payload = Buffer.from(catalogSigned.payload, "base64");
+      const signature = Buffer.from(catalogSigned.signature, "base64");
+      if (signature.length !== 64 || payload.toString("base64") !== catalogSigned.payload || signature.toString("base64") !== catalogSigned.signature || !verify3("sha256", payload, { key: key3, dsaEncoding: "ieee-p1363" }, signature))
+        throw Error("invalid_catalog_signature");
+      const { format, catalog } = parse2(payload);
+      if (format !== protocol || !isDeepStrictEqual(catalog, publicCatalog2)) throw Error("invalid_catalog_signature");
+      validateCatalog(catalog);
+      return catalog;
+    }
+    function signCatalog(input, privateKey, publicKey = productionKey) {
+      const catalog = parse2(input);
+      validateCatalog(catalog);
+      if (!createPublicKey3(privateKey).equals(publicKey) || privateKey.asymmetricKeyDetails?.namedCurve !== "prime256v1")
+        throw Error("catalog_signing_key_mismatch");
+      const payload = Buffer.from(JSON.stringify({ format: protocol, catalog }));
+      const envelope = {
+        payload: payload.toString("base64"),
+        signature: sign("sha256", payload, { key: privateKey, dsaEncoding: "ieee-p1363" }).toString("base64")
+      };
+      const bytes = Buffer.from(JSON.stringify({ ...catalog, catalogSigned: envelope }, null, 2) + "\n");
+      verifyCatalog2(bytes, publicKey);
+      return bytes;
+    }
+    if (__require.main === module) {
+      try {
+        const input = readFileSync2(0);
+        if (process.argv[2] === "--verify") {
+          verifyCatalog2(input);
+        } else if (process.argv[2] === "--sign" && process.env.AUTHOR_CATALOG_SIGNING_KEY) {
+          const key3 = createPrivateKey({
+            key: Buffer.from(process.env.AUTHOR_CATALOG_SIGNING_KEY, "base64"),
+            type: "pkcs8",
+            format: "der"
+          });
+          process.stdout.write(signCatalog(input, key3));
+        } else throw Error("catalog_signing_configuration");
+      } catch {
+        console.error("Catalog signature could not be confirmed");
+        process.exitCode = 1;
+      }
+    }
+    module.exports = { signCatalog, verifyCatalog: verifyCatalog2, MAX_CATALOG_BYTES: MAX_CATALOG_BYTES2 };
+  }
+});
+
+// website/tools/publish-mod-catalog.mjs
 import assert7 from "node:assert/strict";
 import { createHash as createHash4, randomUUID as randomUUID2 } from "node:crypto";
 import { execFile } from "node:child_process";
@@ -9,7 +125,7 @@ import { fileURLToPath as fileURLToPath3 } from "node:url";
 import { readFileSync } from "node:fs";
 import { mkdtemp, mkdir as mkdir2, readFile as readFile3, writeFile as writeFile2, rm, open as open2, unlink as unlink2 } from "node:fs/promises";
 
-// ../../website/tools/bounded-download.mjs
+// website/tools/bounded-download.mjs
 var publicHosts = /* @__PURE__ */ new Set(["raw.githubusercontent.com", "api.github.com", "mmm-mirror-1312774738.cos.ap-shanghai.myqcloud.com"]);
 async function fetchBytes(url, limit, fetcher = fetch, releaseAttachment = false) {
   const parsed = new URL(url);
@@ -64,24 +180,24 @@ async function fetchBytes(url, limit, fetcher = fetch, releaseAttachment = false
   }
 }
 
-// ../../website/tools/sync-mod-catalog.mjs
+// website/tools/sync-mod-catalog.mjs
 import assert5 from "node:assert/strict";
 import { createHash as createHash2, randomUUID } from "node:crypto";
 import { lstat, mkdir, open, readFile as readFile2, rename, unlink, writeFile } from "node:fs/promises";
-import { join, resolve as resolve2, dirname as dirname2 } from "node:path";
+import { basename as basename2, join, resolve as resolve2, dirname as dirname2 } from "node:path";
 import { fileURLToPath as fileURLToPath2 } from "node:url";
 
-// ../../website/tools/check-release-snapshot.mjs
+// website/tools/check-release-snapshot.mjs
 import assert4 from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { resolve, dirname } from "node:path";
+import { basename, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// ../../website/tools/manager-release.mjs
+// website/tools/manager-release.mjs
 import assert from "node:assert/strict";
 import { createHash, createPublicKey, verify } from "node:crypto";
 
-// ../../website/app.js
+// website/app.js
 (function(global) {
   "use strict";
   const activeLanguage = () => global.MMMi18n?.lang || "zh-CN";
@@ -100,6 +216,25 @@ import { createHash, createPublicKey, verify } from "node:crypto";
   const PAGE_SIZE = 6;
   const text = (value, limit = 3e4) => typeof value === "string" ? value.slice(0, limit) : "";
   const list = (value, limit = 40) => Array.isArray(value) ? value.slice(0, limit).filter((item) => typeof item === "string").map((item) => item.trim()).filter(Boolean) : [];
+  function releaseNoteLines(release, language = activeLanguage()) {
+    const sections = /* @__PURE__ */ new Map();
+    let activeNotes = null;
+    for (const line of text(release?.body).split(/\r?\n/)) {
+      const heading = /^## (zh-CN|en|de|ja|ru)$/.exec(line.trim());
+      if (heading) {
+        if (sections.has(heading[1])) return list(release?.notes, 60).map((note) => h(note));
+        activeNotes = [];
+        sections.set(heading[1], activeNotes);
+      } else if (/^#{1,6}\s/.test(line)) {
+        activeNotes = null;
+      } else if (activeNotes && line.startsWith("- ")) {
+        activeNotes.push(line.slice(2));
+      }
+    }
+    const localized = list(sections.get(language) || sections.get("zh-CN"), 60);
+    if (localized.length) return localized;
+    return list(release?.notes, 60).map((note) => h(note));
+  }
   function normalizeText(value) {
     return text(value).normalize("NFKC").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase(activeLanguage()).trim();
   }
@@ -467,7 +602,8 @@ import { createHash, createPublicKey, verify } from "node:crypto";
     formatBytes,
     formatDate,
     buildSupportDraft,
-    newerCatalog
+    newerCatalog,
+    releaseNoteLines
   });
   global.MMM_WEBSITE = helpers;
   if (!global.document) return;
@@ -1006,8 +1142,8 @@ import { createHash, createPublicKey, verify } from "node:crypto";
       }
       const notesContainer = byIdElement("release-notes-list") || byIdElement("release-notes");
       if (notesContainer) {
-        const notes = list(release.notes, 60);
-        const items = notes.length ? notes.map((note) => element("li", "", h(note))) : [element("li", "muted", h("\u8BE5\u7248\u672C\u7684\u5B8C\u6574\u8BF4\u660E\u8BF7\u4EE5\u516C\u5F00\u53D1\u5E03\u9875\u4E3A\u51C6\u3002"))];
+        const notes = releaseNoteLines(release);
+        const items = notes.length ? notes.map((note) => element("li", "", note)) : [element("li", "muted", h("\u8BE5\u7248\u672C\u7684\u5B8C\u6574\u8BF4\u660E\u8BF7\u4EE5\u516C\u5F00\u53D1\u5E03\u9875\u4E3A\u51C6\u3002"))];
         if (notesContainer.matches("ul, ol")) notesContainer.replaceChildren(...items);
         else {
           const notesList = element("ul", "release-notes-list");
@@ -1353,7 +1489,7 @@ import { createHash, createPublicKey, verify } from "node:crypto";
   else initialize();
 })(typeof window !== "undefined" ? window : globalThis);
 
-// ../../website/tools/manager-release.mjs
+// website/tools/manager-release.mjs
 var point = Buffer.from("2ZwVLiwynYSntlozVYELjDSq/q5duP9lX4An6AjuNhoEACv5JJE1WxgdE5FVZA85HTuWIZlAdWtU8aBVrfdtlA==", "base64");
 var key = createPublicKey({ format: "jwk", key: {
   kty: "EC",
@@ -1441,7 +1577,7 @@ function checkPublishedAssets(release, github2, mirror3, githubManifestBytes, gi
   }
 }
 
-// ../../website/tools/catalog-view.mjs
+// website/tools/catalog-view.mjs
 import assert2 from "node:assert/strict";
 import { createPublicKey as createPublicKey2, verify as verify2 } from "node:crypto";
 var point2 = Buffer.from("sBj+xkfDBykYEzgc6uEQyha8ucUq7jLbQC/Y7fd1wqYurDgrn197qriMPYr5O2qo1Iza/63zoyivokhHzFxMgQ==", "base64");
@@ -1532,7 +1668,7 @@ function catalogFields(mod) {
   return fields;
 }
 
-// ../../website/tools/release-profile.mjs
+// website/tools/release-profile.mjs
 import assert3 from "node:assert/strict";
 var releaseRoot = "https://github.com/llxlzx/MechabellumModManager/releases";
 var cosRoot = "https://mmm-mirror-1312774738.cos.ap-shanghai.myqcloud.com/MechabellumModManager/";
@@ -1572,7 +1708,7 @@ function legacyPublicRelease(github2, mirror3, fallback) {
   };
 }
 
-// ../../website/tools/check-release-snapshot.mjs
+// website/tools/check-release-snapshot.mjs
 var root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 var mirror = "https://mmm-mirror-1312774738.cos.ap-shanghai.myqcloud.com";
 var releases = "https://github.com/llxlzx/MechabellumModManager/releases";
@@ -1648,9 +1784,10 @@ async function main() {
     build: process.argv[2]
   }));
 }
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();
+if (process.argv[1] && basename(process.argv[1]) === "check-release-snapshot.mjs" && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();
 
-// ../../website/tools/sync-mod-catalog.mjs
+// website/tools/sync-mod-catalog.mjs
+var import_catalog_signature = __toESM(require_catalog_signature(), 1);
 var github = "https://raw.githubusercontent.com/llxlzx/MechabellumMods/master/";
 var mirror2 = "https://mmm-mirror-1312774738.cos.ap-shanghai.myqcloud.com/MechabellumMods/";
 var digest = (bytes) => createHash2("sha256").update(bytes).digest("hex");
@@ -1676,16 +1813,17 @@ function imageExtension(bytes) {
   if (bytes.subarray(0, 3).toString("hex") === "ffd8ff") return "jpg";
   throw new Error("Unknown catalog preview format");
 }
-async function syncModCatalog(site, { readPublic = fetchBytes, expectedDigest = null } = {}) {
+async function syncModCatalog(site, { readPublic = fetchBytes, expectedDigest = null, requireSignature = false } = {}) {
   site = resolve2(site);
   for (const folder of [site, join(site, "data"), join(site, "assets")]) {
     const entry = await lstat(folder);
     assert5.ok(entry.isDirectory() && !entry.isSymbolicLink(), "Expected a built website directory");
   }
   const snapshot = readSnapshot((await readIfExists(join(site, "data/site-data.js"))).toString("utf8"));
-  const [gitBytes, cosBytes] = await Promise.all([github, mirror2].map((base) => readPublic(base + "catalog.json", 2 * 1024 * 1024)));
+  const [gitBytes, cosBytes] = await Promise.all([github, mirror2].map((base) => readPublic(base + "catalog.json", import_catalog_signature.MAX_CATALOG_BYTES)));
   assert5.ok(gitBytes.equals(cosBytes), "GitHub and COS catalog bytes disagree");
-  const raw = parse(gitBytes);
+  const parsed = parse(gitBytes);
+  const raw = requireSignature || Object.hasOwn(parsed, "catalogSigned") ? (0, import_catalog_signature.verifyCatalog)(gitBytes) : parsed;
   assert5.ok(Array.isArray(raw.mods) && raw.mods.length <= 1e3 && Number.isFinite(Date.parse(raw.updatedAt)) && raw.removedSigned, "Invalid catalog or missing signed takedowns");
   const sourceSha256 = digest(gitBytes);
   if (expectedDigest !== null) assert5.equal(sourceSha256, expectedDigest, "Waiting for the specified publication receipt");
@@ -1765,14 +1903,14 @@ async function atomicWrite(path, bytes) {
     });
   }
 }
-if (process.argv[1] && resolve2(process.argv[1]) === fileURLToPath2(import.meta.url)) {
+if (process.argv[1] && basename2(process.argv[1]) === "sync-mod-catalog.mjs" && resolve2(process.argv[1]) === fileURLToPath2(import.meta.url)) {
   const [site, expectedDigest, ...extra] = process.argv.slice(2);
   if (!site || extra.length || expectedDigest && !/^[a-f0-9]{64}$/.test(expectedDigest))
     throw new Error("Usage: node tools/sync-mod-catalog.mjs <built-website-directory> [published-catalog-sha256]");
   console.log(JSON.stringify(await syncModCatalog(site, { expectedDigest: expectedDigest || null })));
 }
 
-// ../../website/tools/cos-catalog-upload.mjs
+// website/tools/cos-catalog-upload.mjs
 import assert6 from "node:assert/strict";
 import { createHash as createHash3, createHmac } from "node:crypto";
 var pointer2 = "data/mod-catalog.json";
@@ -1834,7 +1972,7 @@ function scheduledUpload(environment, { jobId, leaseToken, attempt }, fetchReque
   };
 }
 
-// ../../website/tools/publish-mod-catalog.mjs
+// website/tools/publish-mod-catalog.mjs
 var pointer3 = "data/mod-catalog.json";
 var bundled = "data/site-data.js";
 var sha = (bytes) => createHash4("sha256").update(bytes).digest("hex");
@@ -1882,8 +2020,7 @@ async function publishCatalogFiles(site, plan, { get = readHosted, put = upload 
   assert7.equal(candidate.sourceSha256, plan.sourceSha256, "Staged catalog changed");
   assert7.equal(plan.files.at(-1), pointer3);
   const current = await get(pointer3);
-  if (current?.equals(pointerBytes)) return { changed: false, uploaded: [] };
-  if (current) {
+  if (current && !current.equals(pointerBytes)) {
     const revision = JSON.parse(current.toString("utf8"));
     assert7.ok(globalThis.MMM_WEBSITE.newerCatalog(revision, {}) && globalThis.MMM_WEBSITE.newerCatalog(candidate, revision), "Hosted revision is invalid, newer or conflicts with the candidate");
   }
@@ -1899,14 +2036,14 @@ async function publishCatalogFiles(site, plan, { get = readHosted, put = upload 
     uploaded.push(path);
   }
   const beforeCommit = await get(pointer3);
-  if (beforeCommit?.equals(pointerBytes)) return { changed: false, uploaded };
+  if (beforeCommit?.equals(pointerBytes)) return { changed: uploaded.length > 0, uploaded };
   assert7.ok(current === null ? beforeCommit === null : current.equals(beforeCommit ?? Buffer.alloc(0)), "Hosted pointer changed during synchronization");
   await put(pointer3, pointerBytes);
   assert7.ok((await get(pointer3))?.equals(pointerBytes), "Publication is unconfirmed; recheck before announcing");
   uploaded.push(pointer3);
   return { changed: true, uploaded };
 }
-async function syncPublishedCatalog(receipt, { get = readHosted, put, readPublic } = {}) {
+async function syncPublishedCatalog(receipt, { get = readHosted, put, readPublic, requireSignature = false } = {}) {
   assert7.match(receipt, /^[a-f0-9]{64}$/);
   const stage = await mkdtemp(join2(tmpdir(), "mmm-published-catalog-"));
   try {
@@ -1915,7 +2052,7 @@ async function syncPublishedCatalog(receipt, { get = readHosted, put, readPublic
     assert7.ok(snapshot, "Website catalog baseline unavailable");
     await writeFile2(join2(stage, bundled), snapshot);
     if (current) await writeFile2(join2(stage, pointer3), current);
-    const plan = await syncModCatalog(stage, { expectedDigest: receipt, readPublic });
+    const plan = await syncModCatalog(stage, { expectedDigest: receipt, readPublic, requireSignature });
     const result = await publishCatalogFiles(stage, plan, { get, put });
     return { sourceSha256: plan.sourceSha256, mods: plan.mods, changed: result.changed };
   } finally {
@@ -1927,7 +2064,8 @@ if (process.argv[1] && resolve3(process.argv[1]) === fileURLToPath3(import.meta.
   if (mode === "--scheduled" && destination && !receipt) {
     try {
       const lease = JSON.parse(readFileSync(0, "utf8"));
-      console.log(JSON.stringify(await syncPublishedCatalog(destination, { put: scheduledUpload(process.env, lease) })));
+      const requireSignature = process.env.AUTHOR_REQUIRE_CATALOG_SIGNATURE === "1";
+      console.log(JSON.stringify(await syncPublishedCatalog(destination, { put: scheduledUpload(process.env, lease), requireSignature })));
     } catch {
       console.error("Website catalog synchronization could not be confirmed");
       process.exitCode = 1;

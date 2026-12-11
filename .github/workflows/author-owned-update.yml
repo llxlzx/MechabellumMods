@@ -12,8 +12,7 @@ on:
         description: Optional queued submission hint; the whole durable queue is drained
         required: false
         type: string
-  schedule:
-    - cron: '4,9,14,19,24,29,34,39,44,49,54,59 * * * *'
+  # Scheduled publication is held until release approval.
 permissions:
   contents: read
 concurrency:
@@ -21,7 +20,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   publish:
-    if: ${{ github.repository == 'llxlzx/MechabellumMods' && github.ref == 'refs/heads/master' && (vars.AUTHOR_PUBLISH_API_BASE_URL != '' || (github.event_name == 'workflow_dispatch' && inputs.queue_only)) }}
+    if: ${{ github.repository == 'llxlzx/MechabellumMods' && github.ref == 'refs/heads/master' && ((vars.AUTHOR_PUBLISH_ENABLED == 'true' && vars.AUTHOR_PUBLISH_API_BASE_URL != '') || (github.event_name == 'workflow_dispatch' && inputs.queue_only && vars.AUTHOR_PUBLISH_CHECK_URL != '')) }}
     environment: mod-catalog-production
     runs-on: ubuntu-latest
     timeout-minutes: 55
@@ -59,6 +58,8 @@ jobs:
           sparse-checkout: |
             /catalog.json
             /tools/author_owned_update.py
+            /tools/catalog-signature.cjs
+            /tools/catalog-public-key.json
             /tools/publish_mod_catalog.mjs
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
@@ -68,14 +69,20 @@ jobs:
           node-version: '24'
           package-manager-cache: false
       - name: Check the website synchronization bundle
-        run: node --check tools/publish_mod_catalog.mjs
+        run: |
+          node --input-type=module -e 'const { syncPublishedCatalog } = await import("./tools/publish_mod_catalog.mjs"); if (typeof syncPublishedCatalog !== "function") process.exit(1)'
       - name: Check for pending updates
         id: queue
         env:
           PUBLISH_RUNNER_TOKEN: ${{ secrets.PUBLISH_RUNNER_TOKEN }}
+          QUEUE_ONLY: ${{ inputs.queue_only || false }}
         run: |
           set -eu
-          state="$(python tools/author_owned_update.py --repo-dir . --queue-status)"
+          if [ "$QUEUE_ONLY" = true ]; then
+            state="$(python tools/author_owned_update.py --repo-dir . --probe-queue)"
+          else
+            state="$(python tools/author_owned_update.py --repo-dir . --queue-status)"
+          fi
           echo "state=$state" >> "$GITHUB_OUTPUT"
       - name: Prepare official ClamAV databases for this batch
         if: ${{ !inputs.queue_only && steps.queue.outputs.state == 'pending' && env.AUTHOR_SCAN_BACKEND == 'clamav' }}
@@ -116,6 +123,8 @@ jobs:
           GH_TOKEN: ${{ steps.publisher.outputs.token }}
           PUBLISH_RUNNER_TOKEN: ${{ secrets.PUBLISH_RUNNER_TOKEN }}
           AUTHOR_COS_CREDENTIAL_MODE: broker
+          AUTHOR_REQUIRE_CATALOG_SIGNATURE: '1'
+          AUTHOR_CATALOG_SIGNING_KEY: ${{ secrets.AUTHOR_CATALOG_SIGNING_KEY }}
           CATALOG_BRANCH: master
           JOB_HINT: ${{ inputs.job_id }}
           AUTHOR_CLAMSCAN_PATH: /usr/bin/clamscan
